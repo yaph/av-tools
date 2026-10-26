@@ -5,5 +5,5 @@ set -euo pipefail
 mkdir -p resized
 
 for file in *.mp4;
-    do ffmpeg -i "$file" -filter:v scale=640:-1 -c:a copy "resized/`basename "$file"`";
+    do ffmpeg -i "$file" -filter:v scale=1280:-1 -c:a copy "resized/`basename "$file"`";
 done
