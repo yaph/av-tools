@@ -9,38 +9,14 @@ from pathlib import Path
 
 
 Coords = namedtuple('Coords', 'x y')
-Dimensions = namedtuple('Dimensions', 'width height')
 
 
-def get_dimensions(path):
-    probe = ffmpeg.probe(path)
-    video_stream = next((stream for stream in probe['streams'] if stream['codec_type'] == 'video'), None)
-
-    width = int(video_stream['width'])
-    height = int(video_stream['height'])
-
-    # Swap width and height if video is rotated
-    if 'side_data_list' in video_stream:
-        rot = video_stream['side_data_list'][0].get('rotation')
-        if rot == -90:
-            width, height = height, width
-
-    return Dimensions(width=width, height=height)
-
-
-def get_watermark_coords(video, watermark, position, margin):
-    vid = get_dimensions(video)
-    wm = get_dimensions(watermark)
-
-    match position:
-        case 'bl':
-            return Coords(x=0 + margin, y=vid.height - (wm.height + margin))
-        case 'br':
-            return Coords(x=vid.width - (wm.width + margin), y=vid.height - (wm.height + margin))
-        case 'tl':
-            return Coords(x=0 + margin, y=0 + margin)
-        case 'tr':
-            return Coords(x=vid.width - (wm.width + margin), y=0 + margin)
+def get_watermark_coords(position, margin):
+    # Let overlay use the actual frame dimensions after FFmpeg's autorotation.
+    return Coords(
+        x=f'main_w-overlay_w-{margin}' if position.endswith('r') else margin,
+        y=f'main_h-overlay_h-{margin}' if position.startswith('b') else margin,
+    )
 
 
 parser = argparse.ArgumentParser(description='Add watermark image to video.')
@@ -55,7 +31,7 @@ p_video = Path(argv.video)
 p_watermark = Path(argv.watermark)
 p_output = p_video.parent.joinpath(f'{p_video.stem}.watermark{p_video.suffix}')
 
-coords = get_watermark_coords(p_video, p_watermark, argv.position, argv.margin)
+coords = get_watermark_coords(argv.position, argv.margin)
 
 video = ffmpeg.input(p_video)
 watermark = ffmpeg.input(p_watermark)
