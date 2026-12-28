@@ -42,3 +42,17 @@ Speed up by a factor of 2.
 Create a list of YouTube URLs from playlist.
 
     yt-dlp -j --flat-playlist https://www.youtube.com/playlist?list=ID | jq -r '.id' | sed 's#^#https://youtu.be/#'
+
+## Running the watermark tests
+
+Use Python 3.10 or newer and FFmpeg 6.0 or newer on your PATH. The tests
+use `-display_rotation` to create rotated videos and require an FFmpeg build
+with the `libx265` encoder. FFmpeg 7.1.5 was tested.
+
+From the repository root, install the Python dependency and run the suite.
+
+    python -m pip install ffmpeg-python==0.2.0
+    python -m unittest discover -s tests -v
+
+The tests generate temporary videos and check all four watermark positions
+on unrotated video and after both 90° rotations.
